@@ -2,7 +2,7 @@
 
 <img src="docs/assets/logo.png" width="128" alt="AEmulator Plus logo"/>
 
-# AEmulator Plus
+# AEmulator Plus Plus
 
 **Emulate almost any Android firmware — HTC Sense, TouchWiz, MIUI, AOSP — on a modern phone.** A fork of [AEmulator](https://github.com/uxazu/AEmulator) with more features and fixes.
 
@@ -12,7 +12,7 @@
 
 ---
 
-AEmulator Plus boots a real Android 1.0–17 system image straight from a firmware file you already have. It translates the old ARM code with a patched QEMU, emulates the kernel’s binder, draws with your phone’s GPU and plays sound through Android’s audio stack — everything runs inside a normal app. This project was made almost entirely with Claude Sonnet 5.5 (and the original emulator with Opus 5.5).
+AEmulator Plus Plus boots a real Android 1.0–17 system image straight from a firmware file you already have. It translates the old ARM code with a patched QEMU, emulates the kernel’s binder, draws with your phone’s GPU and plays sound through Android’s audio stack — everything runs inside a normal app. This project was made almost entirely with Claude Sonnet 5.5 (and the original emulator with Opus 5.5).
 
 ## Features
 
@@ -23,12 +23,14 @@ AEmulator Plus boots a real Android 1.0–17 system image straight from a firmwa
 - **VM screen themes and theme editor**: the navigation bar and the frame around the guest screen follow a theme — Original, Sunset, Gingerbread 2.x, Honeycomb 3.x, Holo 4.x or Lollipop 5.x — or your own, made in an editor with a live preview (key shapes and size, bar/key/pressed/frame colours, glow and halo, floating or flat bar, frame picture, rounded screen corners). Themes can be shared as `.aetheme` files. App settings › Appearance › VM screen theme.
 - **Arrange your library**: press and hold a ROM and drag it up or down to reorder it (classic list and 0.0.0.3 grid), and group ROMs into named folders that open and close — drop a ROM on a folder, or use its ⋮ menu › Move to folder
 - Material 3 Expressive interface in 19 languages
+- Optimaliation tab
+- Custom Recovery's
 - Free and open source (GPL-3.0)
 
 ## Quick start
 
-1. Download the APK from [Releases](https://github.com/somerandomusernam2/AEmulator-Plus/releases) and install it.
-2. Open AEmulator Plus → **Add firmware** and pick the file. Import takes a few minutes.
+1. Download the APK from [Releases](https://github.com/L1f3less0/AEmulator-Plus-Plus/releases) and install it.
+2. Open AEmulator Plus Plus → **Add firmware** and pick the file. Import takes a few minutes.
 3. Press **Start**. The first boot is slower: the system optimises its apps.
 4. Use the ⋮ menu for volume, power button and logs; the ⚙️ button opens app settings and language.
 
@@ -50,7 +52,7 @@ cd AEmulator-Plus
 
 ## Credits
 
-AEmulator Plus grew out of the HTC Desire HD and HTC One M7 emulators by [the original author](https://t.me/istratiit_ech) — their engine made this project possible.
+AEmulator Plus Plus grew out of the HTC Desire HD and HTC One M7 emulators by [the original author](https://t.me/istratiit_ech) — their engine made this project possible.
 
 This is a modified fork of [uxazu/AEmulator](https://github.com/uxazu/AEmulator), which additionally uses many features from [drel4/AEmulator-Sunset](https://github.com/drel4/AEmulator-Sunset).
 ### Contributors 
@@ -59,6 +61,7 @@ This is a modified fork of [uxazu/AEmulator](https://github.com/uxazu/AEmulator)
 - @felipevidal640-hue - Microphone support
 - @power690 - host battery reporter improvements, host resolution setting fix, boot card never minimizing on native engine fix
 - @TwrpGuy - massive help with maintaining the ROM catalog and uploads to it
+- @L1f3less0 - creator of the fork
 - RVM on Telegram - improvements to Mali GPU support, fixes for Samsung Behold II
 
 ## Links
