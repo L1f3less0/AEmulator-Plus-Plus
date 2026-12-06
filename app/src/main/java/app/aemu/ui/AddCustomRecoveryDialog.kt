@@ -18,33 +18,33 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-data class ImportState(
-    val active: Boolean = false,
-    val file: String = "",
-    val step: String = "",
-    val progress: Float = -1f,
-    val log: List<String> = emptyList(),
-    val error: String? = null,
-    val done: GuestImage? = null,
-    val choice: PartitionPrompt? = null,
-)
+sealed interface RecoveryImportState {
+    data object Idle : RecoveryImportState
+    data object Picking : RecoveryImportState
+    data class Copying(val name: String) : RecoveryImportState
+    data class Done(val name: String) : RecoveryImportState
+    data class Error(val msg: String) : RecoveryImportState
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddCustomRecoveryDialog(vm: GuestVm, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<ImportState>(ImportState.Idle) }
+    var state by remember { mutableStateOf<RecoveryImportState>(RecoveryImportState.Idle) }
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        if (uri == null) { state = ImportState.Idle; return@rememberLauncherForActivityResult }
+        if (uri == null) {
+            state = RecoveryImportState.Idle
+            return@rememberLauncherForActivityResult
+        }
         val name = uri.lastPathSegment
             ?.substringAfterLast('/')
             ?.substringAfterLast(':')
             ?: "recovery.img"
-        state = ImportState.Copying(name)
+        state = RecoveryImportState.Copying(name)
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
@@ -57,14 +57,14 @@ internal fun AddCustomRecoveryDialog(vm: GuestVm, onDismiss: () -> Unit) {
                 }
             }
             state = result.fold(
-                onSuccess = { ImportState.Done(it) },
-                onFailure = { ImportState.Error(it.message ?: "Unknown error") }
+                onSuccess = { RecoveryImportState.Done(it) },
+                onFailure = { RecoveryImportState.Error(it.message ?: "Unknown error") }
             )
         }
     }
 
     AlertDialog(
-        onDismissRequest = { if (state !is ImportState.Copying) onDismiss() },
+        onDismissRequest = { if (state !is RecoveryImportState.Copying) onDismiss() },
         title = { Text("Add Custom Recovery") },
         text = {
             Column(
@@ -78,10 +78,10 @@ internal fun AddCustomRecoveryDialog(vm: GuestVm, onDismiss: () -> Unit) {
                 )
 
                 when (val s = state) {
-                    ImportState.Idle, ImportState.Picking -> {
+                    RecoveryImportState.Idle, RecoveryImportState.Picking -> {
                         OutlinedButton(
                             onClick = {
-                                state = ImportState.Picking
+                                state = RecoveryImportState.Picking
                                 picker.launch(arrayOf(
                                     "application/octet-stream",
                                     "application/x-img",
@@ -100,7 +100,7 @@ internal fun AddCustomRecoveryDialog(vm: GuestVm, onDismiss: () -> Unit) {
                         }
                     }
 
-                    is ImportState.Copying -> {
+                    is RecoveryImportState.Copying -> {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -116,7 +116,7 @@ internal fun AddCustomRecoveryDialog(vm: GuestVm, onDismiss: () -> Unit) {
                         }
                     }
 
-                    is ImportState.Done -> {
+                    is RecoveryImportState.Done -> {
                         Text(
                             "✓ Recovery installed: ${s.name}",
                             style = MaterialTheme.typography.bodyMedium,
@@ -129,14 +129,14 @@ internal fun AddCustomRecoveryDialog(vm: GuestVm, onDismiss: () -> Unit) {
                         )
                     }
 
-                    is ImportState.Error -> {
+                    is RecoveryImportState.Error -> {
                         Text(
                             "✖ Error: ${s.msg}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
                         )
                         OutlinedButton(
-                            onClick = { state = ImportState.Idle },
+                            onClick = { state = RecoveryImportState.Idle },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Try again")
@@ -148,9 +148,9 @@ internal fun AddCustomRecoveryDialog(vm: GuestVm, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(
                 onClick = onDismiss,
-                enabled = state !is ImportState.Copying
+                enabled = state !is RecoveryImportState.Copying
             ) {
-                Text(if (state is ImportState.Done) "Done" else "Cancel")
+                Text(if (state is RecoveryImportState.Done) "Done" else "Cancel")
             }
         }
     )
