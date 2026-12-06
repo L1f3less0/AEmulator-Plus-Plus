@@ -32,7 +32,7 @@ data class ImportState(
     val log: List<String> = emptyList(),
     val error: String? = null,
     val done: GuestImage? = null,
-    val choice: app.aemu.importer.PartitionPrompt? = null,
+    val choice: PartitionPrompt? = null,
 )
 
 class LibraryModel(app: Application) : AndroidViewModel(app) {
@@ -41,9 +41,7 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
     private val _import = MutableStateFlow(ImportState())
     val import: StateFlow<ImportState> = _import
     private var importer: Importer? = null
-    /** The question the import thread is waiting on, if any (see [ask]). */
     @Volatile private var pendingChoice: java.util.concurrent.CompletableFuture<Int>? = null
-    /** The application context does not know the language picked in the app; this one does. */
     private val lctx: android.content.Context get() = app.aemu.AppPrefs.wrap(getApplication())
 
     private fun failureText(t: Throwable): String =
@@ -59,10 +57,8 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** [deleteWhenDone]: the file is a temporary download; it is removed once it was imported. */
     fun import(uri: Uri, deleteWhenDone: Boolean = false): Unit = import(listOf(uri), deleteWhenDone)
 
-    /** Several files make ONE machine: a system image together with its boot image, say. */
     fun import(uris: List<Uri>, deleteWhenDone: Boolean = false) {
         if (uris.isEmpty() || _import.value.active) return
         val ctx = getApplication<Application>()
@@ -76,11 +72,9 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
             imp.chooser = PartitionChooser { prompt -> ask(prompt) }
             importer = imp
             try {
-                // умолчания из настроек приложения поверх того, что подобрал анализатор (экран, частоты)
                 val raw = imp.importAll(uris.zip(names) { u, n -> Importer.Source(u, n) })
                 val d = app.aemu.AppPrefs.defaults(ctx)
-                // A VM archive already contains the user's complete settings.
-                val img = if (names.any { it.endsWith(".aessvm", true) }) raw else raw.copy(settings = raw.settings.copy(gpu = d.gpu, jit = d.jit && !(raw.arch.foreign.let { it && raw.arch != app.aemu.core.GuestArch.ARM }), netProxy = d.netProxy,
+                val img = if (names.any { it.endsWith(".aessvm", true) }) raw else raw.copy(settings = raw.settings.copy(gpu = d.gpu, jit = d.jit && !(raw.arch.foreign.let { it && raw.arch != app.aemu.core.Arch.AARCH64 }),
                     showNavBar = d.showNavBar, navButtons = d.navButtons, trackball = d.trackball,
                     trackballDpad = d.trackballDpad, trackballStepDp = d.trackballStepDp,
                     mouse = d.mouse, keyboard = d.keyboard, keypad = d.keypad, spen = d.spen,
@@ -122,13 +116,10 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Runs on the import thread: shows the question and waits for the answer (the position of an option, or CANCEL). */
     private fun ask(prompt: PartitionPrompt): Int {
         val answer = java.util.concurrent.CompletableFuture<Int>()
         pendingChoice = answer
         _import.value = _import.value.copy(choice = prompt)
-        // polled, not a bare get(): if the import was cancelled (or the screen that shows the question is gone) nothing would ever
-        // complete the future, and the import thread would wait for ever with the import still marked active
         return try {
             var r: Int? = null
             while (r == null) {
@@ -142,12 +133,10 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The answer to [ImportState.choice]: the position of the option picked, or [PartitionChooser.CANCEL] to stop the import. */
     fun answerChoice(index: Int) { pendingChoice?.complete(index) }
 
     fun cancelImport() { importer?.cancelled = true; cloneCancelled = true; pendingChoice?.complete(PartitionChooser.CANCEL) }
 
-    /** A machine is running (each lives in a process of its own, see VmSlots); its files must not be changed under it. */
     fun vmRunning(): Boolean = app.aemu.core.VmSlots.anyAlive(getApplication<Application>())
 
     fun resetData(img: GuestImage) {
@@ -156,6 +145,7 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
             refresh()
         }
     }
+
     fun dismissImport() { _import.value = ImportState() }
 
     fun delete(img: GuestImage) {
@@ -167,7 +157,6 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
 
     fun rename(img: GuestImage, name: String) = update(img) { it.copy(name = name) }
 
-    /** [name] is the new machine name from the settings sheet; null or blank keeps the current one. */
     fun updateSettings(img: GuestImage, s: VmSettings, name: String? = null) {
         runCatching {
             val off = File(VmPaths(getApplication(), img.id).bin, "folder-share.off")
@@ -178,7 +167,6 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
         updateImage(img, s, name)
     }
 
-    /** A guest that booted with the emulated Wi-Fi picks the rewritten file up within a second (see guest-wifi WifiStub). */
     private fun pushWifi(img: GuestImage, s: VmSettings) {
         if (!s.wifi) return
         viewModelScope.launch(Dispatchers.IO) {
@@ -189,7 +177,6 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // adbNet is the ADB dialog's choice, not the settings sheet's: a sheet opened before it changed must not undo it
     private fun updateImage(img: GuestImage, s: VmSettings, name: String?) =
         update(img) { it.copy(settings = s.copy(adbNet = it.settings.adbNet), name = name?.trim()?.takeIf { n -> n.isNotEmpty() } ?: it.name) }
 
