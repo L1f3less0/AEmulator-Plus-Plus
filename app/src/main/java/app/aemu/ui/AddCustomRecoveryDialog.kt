@@ -18,13 +18,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private sealed interface ImportState {
-    data object Idle : ImportState
-    data object Picking : ImportState
-    data class Copying(val name: String) : ImportState
-    data class Done(val name: String) : ImportState
-    data class Error(val msg: String) : ImportState
-}
+data class ImportState(
+    val active: Boolean = false,
+    val file: String = "",
+    val step: String = "",
+    val progress: Float = -1f,
+    val log: List<String> = emptyList(),
+    val error: String? = null,
+    val done: GuestImage? = null,
+    val choice: PartitionPrompt? = null,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
