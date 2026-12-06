@@ -958,7 +958,7 @@ open class VmActivity : ComponentActivity() {
         }
     }
 
-    private enum class Dlg { NONE, SMS, CALL, WEA, BATTERY, ADB, SHELL, ACTIVITIES, DEVICE, THERMAL, NETDEBUG, INSTALL_APP }
+    private enum class Dlg { NONE, SMS, CALL, WEA, BATTERY, ADB, SHELL, ACTIVITIES, DEVICE, THERMAL, NETDEBUG, INSTALL_APP, CUSTOM_RECOVERY }
 
     // position of the floating menu button; only lasts until the emulator is started again (see resetMenuOffset)
     private var menuOffset by mutableStateOf(Offset.Zero)
@@ -2064,6 +2064,11 @@ open class VmActivity : ComponentActivity() {
                     DropdownMenuItem(text = { Text(stringResource(R.string.m_settings)) }, leadingIcon = { Icon(Icons.Rounded.Settings, null) },
                         enabled = running, onClick = { menu = false; guestAsync("am start -a android.settings.SETTINGS") })
                     HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Add Custom Recovery") },
+                        leadingIcon = { Icon(Icons.Rounded.InstallMobile, null) },
+                        onClick = { menu = false; dialog = Dlg.CUSTOM_RECOVERY }
+                    )
                     DropdownMenuItem(text = { Text(stringResource(R.string.m_minimize)) }, leadingIcon = { Icon(Icons.Rounded.Minimize, null) },
                         onClick = {
                             menu = false
@@ -2099,6 +2104,7 @@ open class VmActivity : ComponentActivity() {
                     dialog = Dlg.NONE
                     installHostApp(hostApp)
                 }
+                Dlg.CUSTOM_RECOVERY -> AddCustomRecoveryDialog(vm = vm, onDismiss = { dialog = Dlg.NONE })
                 Dlg.NONE -> {}
             }
 
