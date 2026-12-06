@@ -32,8 +32,7 @@ data class ImportState(
     val log: List<String> = emptyList(),
     val error: String? = null,
     val done: GuestImage? = null,
-    /** Several images of one partition were found: the import waits for [LibraryModel.answerChoice]. */
-    val choice: PartitionPrompt? = null,
+    val choice: app.aemu.importer.PartitionPrompt? = null,
 )
 
 class LibraryModel(app: Application) : AndroidViewModel(app) {
